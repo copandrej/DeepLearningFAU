@@ -1,8 +1,8 @@
 from pattern import *
 
 if __name__ == "__main__":
-    resolution = 250
-    tile_size = 25
+    resolution = 18
+    tile_size = 3
 
     checkerboard = Checker(resolution, tile_size)
 
