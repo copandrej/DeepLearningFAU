@@ -10,8 +10,8 @@ class FullyConnected(BaseLayer):
         self._optimizer = None
         self.gradient_weights = None
 
-        # Initialize the weights of this layer uniformly random in he range [0, 1).
-        self.weights = np.random.rand(input_size, output_size)
+        # Initialize the weights of this layer uniformly random in he range [0, 1)., account + 1 for biases
+        self.weights = np.random.rand(input_size + 1, output_size)
 
     @property
     def optimizer(self):
@@ -21,27 +21,18 @@ class FullyConnected(BaseLayer):
     def optimizer(self, optimizer):
         self._optimizer = optimizer
 
-    @optimizer.getter
-    def optimizer(self):
-        return self._optimizer
-
     def forward(self, input_tensor: np.ndarray) -> np.ndarray:
-        """
-        This function performs the forward pass through the layer.
-        :param input_tensor:
-        :return:
-        """
-        # Mat mul the input tensor with the weights (@ is a nice numpy mat mul operator)
-        # input size columns and batch size rows.
-        return input_tensor @ self.weights
+        # Add a column of ones to the input tensor for the bias
+        bias_column = np.ones((input_tensor.shape[0], 1))
+        input_tensor_with_bias = np.hstack((input_tensor, bias_column))
+        self.input_tensor = input_tensor_with_bias
+        return input_tensor_with_bias @ self.weights
 
     def backward(self, error_tensor):
-        """
-        This function performs the backward pass through the layer.
-        :param error_tensor:
-        :return:
-        """
-        return self.optimizer.calculate_update(self.weights, self.gradient_weights)
+        self.gradient_weights = self.input_tensor.T @ error_tensor
 
+        if self.optimizer:
+            self.weights = self.optimizer.calculate_update(self.weights, self.gradient_weights)
 
-
+        # Return the error tensor for the previous layer, excluding the bias column
+        return error_tensor @ self.weights[:-1].T
