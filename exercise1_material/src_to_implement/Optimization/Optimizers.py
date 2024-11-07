@@ -11,4 +11,3 @@ class Sgd:
         new_weights = weight_tensor - learning_rate * gradient_tensor
 
         return new_weights
-
