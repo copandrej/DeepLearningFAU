@@ -80,7 +80,6 @@ class Spectrum:
         # Generate x and y coordinates for a grid of the specified resolution
         x = np.arange(self.resolution)
         y = np.arange(self.resolution)
-        X, Y = np.meshgrid(x, y)
 
         # Initialize an array for RGB channels
         channels = 3

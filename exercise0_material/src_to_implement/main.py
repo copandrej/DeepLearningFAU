@@ -4,8 +4,8 @@ from generator import *
 if __name__ == "__main__":
     # Runs the all implemented classes with some example parameters
 
-    resolution = 18
-    tile_size = 3
+    resolution = 200
+    tile_size = 5
 
     # Checkerboard
     checkerboard = Checker(resolution, tile_size)
