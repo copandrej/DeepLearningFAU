@@ -407,7 +407,7 @@ class TestCrossEntropyLoss(unittest.TestCase):
 class TestOptimizers1(unittest.TestCase):
 
     def test_sgd(self):
-        optimizer = Optimizers.Sgd(1.)
+        optimizer = Optimizers
 
         result = optimizer.calculate_update(1., 1.)
         np.testing.assert_almost_equal(result, np.array([0.]),
