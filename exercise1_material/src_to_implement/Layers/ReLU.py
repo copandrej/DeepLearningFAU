@@ -5,7 +5,6 @@ from .Base import BaseLayer
 class ReLU(BaseLayer):
     def __init__(self):
         super().__init__()  # calls constructor
-        self.input_tensor = None
 
     def forward(self, input_tensor):
         # activation function
