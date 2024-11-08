@@ -9,10 +9,15 @@ class SoftMax(BaseLayer):
     def forward(self, input_tensor):
         # Store Data
         self.input_tensor = input_tensor
+        # Verschiebe die Eingabe, um numerische Instabilitäten zu vermeiden
+        shift_input = input_tensor - np.max(input_tensor, axis=-1, keepdims=True)
         # activation function
-        exp_IT = np.exp(input_tensor)
+        exp_IT = np.exp(shift_input)
         # calculate sum
-        sum_exp_IT = np.sum(exp_IT, axis=0)
+        sum_exp_IT = np.sum(exp_IT, axis=1)
+
+        # Broadcasting: sum_exp_IT wird auf die Form (2, 1) erweitert, damit es mit exp_IT kompatibel ist
+        sum_exp_IT = sum_exp_IT[:, np.newaxis]  # Umformung von (2,) auf (2,1)
 
         return exp_IT / sum_exp_IT
 
@@ -21,7 +26,7 @@ class SoftMax(BaseLayer):
         # Derivative of activation function
         softmax_derivative = self.forward(self.input_tensor)
         n, m = np.shape(softmax_derivative)
-        result = np.zeros_like(error_tensor)
+        result = np.zeros_like(error_tensor, float)
         for i in range(n):  # Loop over each example in the batch
             jacobian = np.zeros((m, m))  # Initialize the Jacobian matrix for this example
 
