@@ -10,7 +10,9 @@ class CrossEntropyLoss:
         Computes the Loss value according to the CrossEntropy Loss formula accumulated over the batch
         """
         epsilon = 1e-10  # Small value to avoid log(0)
-        self.prediction_tensor = np.clip(prediction_tensor, epsilon, 1. - epsilon)
+        #self.prediction_tensor = np.clip(prediction_tensor, epsilon, 1. - epsilon)
+        eps = np.finfo(prediction_tensor.dtype).eps
+        self.prediction_tensor = prediction_tensor + eps
 
         loss = -np.sum(label_tensor * np.log(self.prediction_tensor))
         return loss
