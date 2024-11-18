@@ -21,6 +21,7 @@ class NeuralNetwork:
 
     def forward(self):
         input_tensor, label_tensor = self.data_layer.next()
+        self.label_tensor = label_tensor
         for layer in self.layers:
             input_tensor = layer.forward(input_tensor)
         loss = self.loss_layer.forward(input_tensor, label_tensor)
@@ -31,8 +32,8 @@ class NeuralNetwork:
         #for layer in reversed(self.layers):
         #    label_tensor = layer.backward(label_tensor)
 
-        input_tensor, label_tensor = self.data_layer.next()
-        error_tensor = self.loss_layer.backward(label_tensor)
+        #input_tensor, label_tensor = self.data_layer.next()
+        error_tensor = self.loss_layer.backward(self.label_tensor)
         for layer in reversed(self.layers):
             error_tensor = layer.backward(error_tensor)
 
