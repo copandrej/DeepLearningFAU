@@ -1,5 +1,5 @@
 import numpy as np
-import scipy.signal
+from scipy.signal import correlate2d, correlate
 from .Base import BaseLayer
 from .Initializers import *
 
@@ -82,7 +82,7 @@ class Conv(BaseLayer):
         self.bias = bias_initializer.initialize(self.bias.shape, fan_in, fan_out)
 
     def _pad_input(self, input_tensor):
-        # zero-paddin
+        # zero-padding
         if self.is_2d:
             # Padding for 2D convolution
             pad_y = self.convolution_shape[1] // 2
@@ -101,7 +101,6 @@ class Conv(BaseLayer):
         self.input_tensor = input_tensor
         padded_input = self._pad_input(input_tensor)
 
-        # Determine output shape
         if self.is_2d:
             output_shape = (
                 input_tensor.shape[0],  # batch
@@ -113,26 +112,26 @@ class Conv(BaseLayer):
             )
             output = np.zeros(output_shape)
 
-            # 2D convolution for each kernel
+            # Perform convolution
             for b in range(input_tensor.shape[0]):  # batch
                 for k in range(self.num_kernels):  # kernels
                     conv_result = np.zeros((output_shape[2], output_shape[3]))
 
-                    # Compute correlation for each channel and sum
                     for c in range(input_tensor.shape[1]):  # channels
                         # Correlate and stride
-                        conv = scipy.signal.correlate2d(
+                        conv = correlate2d(
                             padded_input[b, c],
                             self.weights[k, c],
                             mode='valid'
                         )
+                        # Apply stride
                         conv_result += conv[::self.stride_shape[0], ::self.stride_shape[1]]
 
                     # Add bias and store result
                     output[b, k] = conv_result + self.bias[k]
 
         else:
-            # 1D convolution
+            # Handle 1D convolution separately
             output_shape = (
                 input_tensor.shape[0],  # batch
                 self.num_kernels,  # kernels
@@ -145,17 +144,16 @@ class Conv(BaseLayer):
                 for k in range(self.num_kernels):  # kernels
                     conv_result = np.zeros(output_shape[2])
 
-                    # Compute correlation for each channel and sum
                     for c in range(input_tensor.shape[1]):  # channels
                         # Correlate and stride
-                        conv = scipy.signal.correlate(
+                        conv = correlate(
                             padded_input[b, c],
                             self.weights[k, c],
                             mode='valid'
                         )
+                        # Apply stride
                         conv_result += conv[::self.stride_shape[0]]
 
-                    # Add bias and store result
                     output[b, k] = conv_result + self.bias[k]
 
         self.output_tensor = output
