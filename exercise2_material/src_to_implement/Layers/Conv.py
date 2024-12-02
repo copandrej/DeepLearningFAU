@@ -109,12 +109,12 @@ class Conv(BaseLayer):
             pad_y = (self.convolution_shape[1]-1) // 2  # sometimes we have to add 1 on left and 2 on right for example
             pad_x = (self.convolution_shape[2]-1) // 2
             padded = np.pad(input_tensor,
-                            ((0, 0), (0, 0), (pad_y, pad_y+self.convolution_shape[1]%2), (pad_x, pad_x+self.convolution_shape[2]%2)),
+                            ((0, 0), (0, 0), (pad_y, pad_y+(self.convolution_shape[1]-1)%2), (pad_x, pad_x+(self.convolution_shape[2]-1)%2)),
                             mode='constant')# Add extra padding on the right/bottom if the convolution kernel has an odd size
         else:
             pad_y = (self.convolution_shape[1]-1) // 2
             padded = np.pad(input_tensor,
-                            ((0, 0), (0, 0), (pad_y, pad_y+self.convolution_shape[1]%2)),
+                            ((0, 0), (0, 0), (pad_y, pad_y+(self.convolution_shape[1]-1)%2)),
                             mode='constant') # Add extra padding on the right/bottom if the convolution kernel has an odd size
         return padded
 
@@ -126,10 +126,10 @@ class Conv(BaseLayer):
             output_shape = (
                 input_tensor.shape[0],  # batch
                 self.num_kernels,  # kernels
-                (input_tensor.shape[2] + 2 * ((self.convolution_shape[1]-1) // 2) + self.convolution_shape[1]%2 - self.convolution_shape[1]) //
-                self.stride_shape[0] + 1,  # height
-                (input_tensor.shape[3] + 2 * ((self.convolution_shape[2]-1) // 2) + self.convolution_shape[2]%2 - self.convolution_shape[2]) //
-                self.stride_shape[1] + 1  # width
+                (input_tensor.shape[2] + 2 * ((self.convolution_shape[1]-1) // 2) + (self.convolution_shape[1]-1)%2 - self.convolution_shape[1]) //
+                self.stride_shape[0]+1,  # height
+                (input_tensor.shape[3] + 2 * ((self.convolution_shape[2]-1) // 2) + (self.convolution_shape[2]-1)%2 - self.convolution_shape[2]) //
+                self.stride_shape[1]+1  # width
             )  # assymetrisch beachten
             output = np.zeros(output_shape)
 
@@ -140,7 +140,7 @@ class Conv(BaseLayer):
 
                     for c in range(input_tensor.shape[1]):  # channels
                         # Correlate and stride
-                        conv = correlate2d(
+                        conv = correlate(
                             padded_input[b, c],
                             self.weights[k, c],
                             mode='valid'
@@ -156,8 +156,8 @@ class Conv(BaseLayer):
             output_shape = (
                 input_tensor.shape[0],  # batch
                 self.num_kernels,  # kernels
-                (input_tensor.shape[2] + 2 * ((self.convolution_shape[1]-1) // 2) + self.convolution_shape[1]%2 - self.convolution_shape[1]) //
-                self.stride_shape[0] + 1  # spatial dimension
+                (input_tensor.shape[2] + 2 * ((self.convolution_shape[1]-1) // 2) + (self.convolution_shape[1]-1)%2 - self.convolution_shape[1]) //
+                self.stride_shape[0]+1  # spatial dimension
             )  # assymetrisch beachten
             output = np.zeros(output_shape)
 
