@@ -82,24 +82,6 @@ class Conv(BaseLayer):
         self.weights = weights_initializer.initialize(self.weights.shape, fan_in, fan_out)
         self.bias = bias_initializer.initialize(self.bias.shape, fan_in, fan_out)
 
-    '''
-    def _pad_input(self, input_tensor):
-        # zero-padding
-        # Padding for 2D convolution ist nicht richtig implementiert. Da möglicherweise 2 angefügt werden müssen
-        if self.is_2d:
-            # Padding for 2D convolution
-            pad_y = self.convolution_shape[1] // 2 # bei 2.5 links 2 rechts 3 ((convolution_shape[1]-1)//2) // +% für links
-            pad_x = self.convolution_shape[2] // 2
-            padded = np.pad(input_tensor,
-                            ((0, 0), (0, 0), (pad_y, pad_y), (pad_x, pad_x)),
-                            mode='constant')
-        else:
-            pad_y = self.convolution_shape[1] // 2
-            padded = np.pad(input_tensor,
-                            ((0, 0), (0, 0), (pad_y, pad_y)),
-                            mode='constant')
-        return padded
-    '''
 
     def _pad_input(self, input_tensor):
         # zero-padding
@@ -180,69 +162,64 @@ class Conv(BaseLayer):
         self.output_tensor = output
         return output
 
-    '''
-    def forward(self, input_tensor):
-        self.input_tensor = input_tensor
-        padded_input = self._pad_input(input_tensor)
+    def backward(self, error_tensor):
+        # Initialize gradients
+        self._gradient_weights = np.zeros_like(self.weights)
+        self._gradient_bias = np.zeros_like(self.bias)
+        grad_input = np.zeros_like(self.input_tensor)
+
+        # Pad the input tensor and the gradient input tensor
+        padded_input = self._pad_input(self.input_tensor)
+        padded_grad_input = self._pad_input(grad_input)
 
         if self.is_2d:
-            output_shape = (
-                input_tensor.shape[0],  # batch
-                self.num_kernels,  # kernels
-                (input_tensor.shape[2] + 2 * (self.convolution_shape[1] // 2) - self.convolution_shape[1]) //
-                self.stride_shape[0] + 1,  # height
-                (input_tensor.shape[3] + 2 * (self.convolution_shape[2] // 2) - self.convolution_shape[2]) //
-                self.stride_shape[1] + 1  # width
-            ) # assymetrisch beachten
-            output = np.zeros(output_shape)
-
-            # Perform convolution
-            for b in range(input_tensor.shape[0]):  # batch
+            for b in range(error_tensor.shape[0]):  # batch
                 for k in range(self.num_kernels):  # kernels
-                    conv_result = np.zeros((output_shape[2], output_shape[3]))
+                    for c in range(self.input_tensor.shape[1]):  # channels
+                        for i in range(error_tensor.shape[2]):  # height
+                            for j in range(error_tensor.shape[3]):  # width
+                                # Calculate the start and end indices for the current window
+                                start_i = i * self.stride_shape[0]
+                                start_j = j * self.stride_shape[1]
+                                end_i = start_i + self.convolution_shape[1]
+                                end_j = start_j + self.convolution_shape[2]
 
-                    for c in range(input_tensor.shape[1]):  # channels
-                        # Correlate and stride
-                        conv = correlate2d(
-                            padded_input[b, c],
-                            self.weights[k, c],
-                            mode='valid'
-                        )
-                        # Apply stride
-                        conv_result += conv[::self.stride_shape[0], ::self.stride_shape[1]]
+                                # Update the gradient of the weights
+                                self._gradient_weights[k, c] += error_tensor[b, k, i, j] * padded_input[b, c, start_i:end_i, start_j:end_j]
 
-                    # Add bias and store result
-                    output[b, k] = conv_result + self.bias[k]
+                                # Update the gradient of the input tensor
+                                padded_grad_input[b, c, start_i:end_i, start_j:end_j] += error_tensor[b, k, i, j] * self.weights[k, c]
+                    # Update the gradient of the biases
+                    self._gradient_bias[k] += np.sum(error_tensor[b, k])
+
+            # Remove padding from the gradient input tensor
+            grad_input = padded_grad_input[:, :, (self.convolution_shape[1]-1)//2:-(self.convolution_shape[1]-1)//2 or None, (self.convolution_shape[2]-1)//2:-(self.convolution_shape[2]-1)//2 or None]
 
         else:
-            # Handle 1D convolution separately
-            output_shape = (
-                input_tensor.shape[0],  # batch
-                self.num_kernels,  # kernels
-                (input_tensor.shape[2] + 2 * (self.convolution_shape[1] // 2) - self.convolution_shape[1]) //
-                self.stride_shape[0] + 1  # spatial dimension
-            )# assymetrisch beachten
-            output = np.zeros(output_shape)
-
-            for b in range(input_tensor.shape[0]):  # batch
+            for b in range(error_tensor.shape[0]):  # batch
                 for k in range(self.num_kernels):  # kernels
-                    conv_result = np.zeros(output_shape[2])
+                    for c in range(self.input_tensor.shape[1]):  # channels
+                        for i in range(error_tensor.shape[2]):  # spatial dimension
+                            # Calculate the start and end indices for the current window
+                            start_i = i * self.stride_shape[0]
+                            end_i = start_i + self.convolution_shape[1]
 
-                    for c in range(input_tensor.shape[1]):  # channels
-                        # Correlate and stride
-                        conv = correlate(
-                            padded_input[b, c],
-                            self.weights[k, c],
-                            mode='valid'
-                        )
-                        # Apply stride
-                        conv_result += conv[::self.stride_shape[0]]
+                            # Update the gradient of the weights
+                            self._gradient_weights[k, c] += error_tensor[b, k, i] * padded_input[b, c, start_i:end_i]
 
-                    output[b, k] = conv_result + self.bias[k]
+                            # Update the gradient of the input tensor
+                            padded_grad_input[b, c, start_i:end_i] += error_tensor[b, k, i] * self.weights[k, c]
 
-        self.output_tensor = output
-        return output
-    '''
+                    # Update the gradient of the biases
+                    self._gradient_bias[k] += np.sum(error_tensor[b, k])
 
-    def backward(self, error_tensor):
-        raise NotImplementedError("Convolutional layer backward pass not implemented")
+            # Remove padding from the gradient input tensor
+            grad_input = padded_grad_input[:, :, (self.convolution_shape[1]-1)//2:-(self.convolution_shape[1]-1)//2 or None]
+
+        # Update weights and biases if optimizers are set
+        if self._optimizer_weights:
+            self.weights = self._optimizer_weights.calculate_update(self.weights, self._gradient_weights)
+        if self._optimizer_bias:
+            self.bias = self._optimizer_bias.calculate_update(self.bias, self._gradient_bias)
+
+        return grad_input
