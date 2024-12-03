@@ -21,6 +21,12 @@ class FullyConnected(BaseLayer):
     def optimizer(self, optimizer):
         self._optimizer = optimizer
 
+    def initialize(self, weights_initializer, bias_initializer):
+        fan_in = self.weights.shape[0] - 1  # exclude bias
+        fan_out = self.weights.shape[1]
+        self.weights[:-1] = weights_initializer.initialize(self.weights[:-1].shape, fan_in, fan_out)
+        self.weights[-1] = bias_initializer.initialize((1, fan_out), fan_in, fan_out)
+
     def forward(self, input_tensor: np.ndarray) -> np.ndarray:
         # Add a column of ones to the input tensor for the bias
         bias_column = np.ones((input_tensor.shape[0], 1))

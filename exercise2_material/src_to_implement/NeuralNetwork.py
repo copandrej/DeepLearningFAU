@@ -4,7 +4,7 @@ import numpy as np
 import copy
 
 class NeuralNetwork:
-    def __init__(self, optimizer, loss=None, layers=None, data_layer=None, loss_layer=None):
+    def __init__(self, optimizer, weights_initializer=None, bias_initializer=None, loss=None, layers=None, data_layer=None, loss_layer=None):
         if loss is None:
             loss = []
         if layers is None:
@@ -14,6 +14,8 @@ class NeuralNetwork:
         if loss_layer is None:
             loss_layer = []
         self.optimizer = optimizer
+        self.weights_initializer = weights_initializer
+        self.bias_initializer = bias_initializer
         self.loss = loss
         self.layers = layers
         self.data_layer = data_layer
@@ -38,13 +40,10 @@ class NeuralNetwork:
             error_tensor = layer.backward(error_tensor)
 
     def append_layer(self, layer):
-        #if self.optimizer:
-        #    layer.optimizer = self.optimizer
-        # When layers is possible to rain, an optimizer will be set
         if layer.trainable:
             layer.optimizer = copy.deepcopy(self.optimizer)
-
-        # Append layer to layers
+            if self.weights_initializer and self.bias_initializer:
+                layer.initialize(self.weights_initializer, self.bias_initializer)
         self.layers.append(layer)
 
     def train(self, iterations):
