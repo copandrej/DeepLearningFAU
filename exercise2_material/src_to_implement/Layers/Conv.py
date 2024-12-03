@@ -129,7 +129,7 @@ class Conv(BaseLayer):
 
                     for c in range(input_tensor.shape[1]):  # channels
                         # Correlate and stride
-                        conv = correlate(
+                        conv = correlate2d(
                             padded_input[b, c],
                             self.weights[k, c],
                             mode='valid'
