@@ -17,13 +17,11 @@ class Pooling(BaseLayer):
         # reshape to 1D (flatten) and return
         shape = np.shape(input_tensor)
 
-        # Überprüfen, ob der Tensor 2D oder 3D ist
+        # Check if tensor is 2D or 3D
         if len(shape) == 3:
-            # Wenn 2D, setze c = 1 und m, n auf die Form der Matrix
             c = 1
             batch_size, m, n = shape
         elif len(shape) == 4:
-            # Wenn 3D, entpacke die Form normal
             batch_size, c, m, n = shape
         else:
             raise ValueError(f"Das Input-Tensor muss 2D oder 3D sein, aber es hat {len(shape)} Dimensionen. Shape ist: {shape}.")
@@ -37,23 +35,19 @@ class Pooling(BaseLayer):
             for i in range(c):
                 for j in range(output_height):
                     for k in range(output_width):
-                        # Bestimme das aktuelle Fenster der Eingabematrix
+                        # get window
                         start_h = j * self.stride_shape[0]
                         start_w = k * self.stride_shape[1]
                         end_h = start_h + self.pooling_shape[0]
                         end_w = start_w + self.pooling_shape[1]
 
-                        # Wähle den Maximalwert im aktuellen Pooling-Fenster
+                        # choose the maximum value
                         output_tensor[l, i, j, k] = np.max(input_tensor[l,i,start_h:end_h, start_w:end_w])
 
-                        # Speichere die Positionen der maximalen Werte
-
-                        # Finden des flachen Index des maximalen Elements
+                        # Save position of maximum value
                         flat_index = np.argmax(input_tensor[l,i,start_h:end_h, start_w:end_w])
-
-                        # Umwandeln des flachen Indexes in (i, j) Koordinaten
                         pool_h, pool_w = np.unravel_index(flat_index, (end_h - start_h, end_w - start_w))
-
+                        # Store the position of the maximum value
                         max_indices[l, i, j, k, 0] = start_h + pool_h
                         max_indices[l, i, j, k, 1] = start_w + pool_w
 
