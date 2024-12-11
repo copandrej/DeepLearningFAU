@@ -92,7 +92,6 @@ class Conv(BaseLayer):
 
     def _pad_input(self, input_tensor):
         # zero-padding
-        # Padding for 2D convolution ist nicht richtig implementiert. Da möglicherweise 2 angefügt werden müssen
         if self.is_2d:
             # Padding for 2D convolution
             pad_y = (self.convolution_shape[1]-1) // 2  # sometimes we have to add 1 on left and 2 on right for example
