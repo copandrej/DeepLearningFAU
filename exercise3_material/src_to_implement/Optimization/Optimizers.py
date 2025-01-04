@@ -6,26 +6,39 @@ def calculate_update(weight_tensor, gradient_tensor):
 
     return new_weights
 
+class Optimizer:
+    def __init__(self):
+        self.regularizer = None
 
-class Sgd:
+    def add_regularizer(self, regularizer):
+        self.regularizer = regularizer
+
+class Sgd(Optimizer):
     def __init__(self, learning_rate):
+        super().__init__()
         # Store the learning rate provided during initialization
         self.learning_rate = learning_rate
 
     def calculate_update(self, weight_tensor, gradient_tensor):
+        if self.regularizer:
+            weight_tensor -= self.learning_rate * self.regularizer.calculate_gradient(weight_tensor)
+
         # Perform the gradient descent update:
         new_weights = weight_tensor - self.learning_rate * gradient_tensor
 
         return new_weights
 
-class SgdWithMomentum:
+class SgdWithMomentum(Optimizer):
     def __init__(self, learning_rate, momentum_rate):
+        super().__init__()
         # Store the learning rate provided during initialization
         self.learning_rate = learning_rate
         self.momentum_rate = momentum_rate
         self.momentum = None
 
     def calculate_update(self, weight_tensor, gradient_tensor):
+        if self.regularizer:
+            weight_tensor -= self.learning_rate * self.regularizer.calculate_gradient(weight_tensor)
         # Initialize momentum if it hasn't been set yet
         if self.momentum is None:
             self.momentum = np.zeros_like(weight_tensor, float)
@@ -41,8 +54,9 @@ class SgdWithMomentum:
         '''
         return new_weights
 
-class Adam:
+class Adam(Optimizer):
     def __init__(self, learning_rate, mu, rho):
+        super().__init__()
         # Store the learning rate provided during initialization
         self.learning_rate = learning_rate
         self.mu = mu
@@ -52,6 +66,8 @@ class Adam:
         self.iteration = 0
 
     def calculate_update(self, weight_tensor, gradient_tensor):
+        if self.regularizer:
+            weight_tensor -= self.learning_rate * self.regularizer.calculate_gradient(weight_tensor)
         # Perform the gradient descent update:
         eps=1e-8
         self.iteration += 1
