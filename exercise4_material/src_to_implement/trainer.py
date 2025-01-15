@@ -1,6 +1,7 @@
 import torch as t
 from sklearn.metrics import f1_score
 from tqdm.autonotebook import tqdm
+import numpy as np
 
 
 class Trainer:
@@ -52,21 +53,35 @@ class Trainer:
     def train_step(self, x, y):
         # perform following steps:
         # -reset the gradients. By default, PyTorch accumulates (sums up) gradients when backward() is called. This behavior is not required here, so you need to ensure that all the gradients are zero before calling the backward.
+        self._optim.zero_grad()
+
         # -propagate through the network
+        out = self._model(x)
+
         # -calculate the loss
+        loss = self._crit(out, y)
+
         # -compute gradient by backward propagation
+        loss.backward()
+
+
         # -update weights
+        self._optim.step()
+
         # -return the loss
-        #TODO
-        
+        return loss.item()
         
     
     def val_test_step(self, x, y):
-        
         # predict
         # propagate through the network and calculate the loss and predictions
         # return the loss and the predictions
-        #TODO
+        self._model.eval()
+        with t.no_grad():
+            pred = self._model(x)
+            loss = self._crit(pred, y)
+        return loss, pred
+
         
     def train_epoch(self):
         # set training mode
@@ -74,7 +89,18 @@ class Trainer:
         # transfer the batch to "cuda()" -> the gpu if a gpu is given
         # perform a training step
         # calculate the average loss for the epoch and return it
-        #TODO
+
+        self._model.train()
+
+        losses = []
+        for x, y in tqdm(self._train_dl):
+            if self._cuda:
+                x = x.cuda()
+                y = y.cuda()
+            loss = self.train_step(x, y)
+            losses.append(loss)
+
+        return sum(losses) / len(losses)
     
     def val_test(self):
         # set eval mode. Some layers have different behaviors during training and testing (for example: Dropout, BatchNorm, etc.). To handle those properly, you'd want to call model.eval()
@@ -85,13 +111,30 @@ class Trainer:
         # save the predictions and the labels for each batch
         # calculate the average loss and average metrics of your choice. You might want to calculate these metrics in designated functions
         # return the loss and print the calculated metrics
-        #TODO
+
+        self._model.eval()
+        losses = []
+        preds = []
+        labels = []
+        for x, y in tqdm(self._val_test_dl):
+            if self._cuda:
+                x = x.cuda()
+                y = y.cuda()
+            loss, pred = self.val_test_step(x, y)
+            losses.append(loss)
+            preds.append(pred)
+            labels.append(y)
+
+        return sum(losses) / len(losses), preds, labels
+
         
     
     def fit(self, epochs=-1):
         assert self._early_stopping_patience > 0 or epochs > 0
         # create a list for the train and validation losses, and create a counter for the epoch 
-        #TODO
+        train_losses = []
+        val_losses = []
+        counter = 0
         
         while True:
       
@@ -101,8 +144,18 @@ class Trainer:
             # use the save_checkpoint function to save the model (can be restricted to epochs with improvement)
             # check whether early stopping should be performed using the early stopping criterion and stop if so
             # return the losses for both training and validation
-        #TODO
-                    
-        
-        
-        
+            if epochs == counter:
+                break
+
+            train_loss = self.train_epoch()
+            val_loss, _, _ = self.val_test()
+            train_losses.append(train_loss)
+            val_losses.append(val_loss)
+            self.save_checkpoint(counter)
+            counter += 1
+
+            if self._early_stopping_patience > 0:
+                if counter - np.argmin(val_losses) > self._early_stopping_patience:
+                    break
+
+        return train_losses, val_losses
