@@ -34,11 +34,13 @@ trainer = Trainer(model, t.nn.BCELoss(), t.optim.Adam(model.parameters()), train
 
 
 # go, go, go... call fit on trainer
-res = trainer.fit(epochs=1)
+# go, go, go... call fit on trainer
+res = trainer.fit(epochs=10)
 
 # plot the results
-plt.plot(np.arange(len(res[0])), res[0], label='train loss')
-plt.plot(np.arange(len(res[1])), res[1], label='val loss')
+train_losses, val_losses = res
+plt.plot(np.arange(len(train_losses)), train_losses, label='train loss')
+plt.plot(np.arange(len(val_losses)), val_losses, label='val loss')
 plt.yscale('log')
 plt.legend()
 plt.savefig('losses.png')
